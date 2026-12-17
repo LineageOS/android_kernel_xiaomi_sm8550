@@ -4507,7 +4507,7 @@ static irqreturn_t fts_event_handler(int irq, void *ts_info)
 	static struct task_struct *touch_task = NULL;
 	struct sched_param par = { .sched_priority = MAX_RT_PRIO - 1 };
 
-	if (touch_task == NULL) {
+	if (unlikely(touch_task == NULL)) {
 		touch_task = current;
 		sched_setscheduler_nocheck(touch_task, SCHED_FIFO, &par);
 	}
