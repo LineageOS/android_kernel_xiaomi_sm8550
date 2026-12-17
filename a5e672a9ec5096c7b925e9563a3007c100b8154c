@@ -16,6 +16,24 @@
       "message": "```suggestion\nassigned a value and subsequently used (Therefore, it is no longer NULL.)\n```",
       "revId": "a5e672a9ec5096c7b925e9563a3007c100b8154c",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ec9d8053_1231fca8",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 12,
+      "author": {
+        "id": 29551
+      },
+      "writtenOn": "2026-12-17T16:06:51Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "118e27fb_a9968522",
+      "revId": "a5e672a9ec5096c7b925e9563a3007c100b8154c",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
