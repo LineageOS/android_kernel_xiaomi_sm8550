@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c0a66faa_0b1e27cf",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 35315
+      },
+      "writtenOn": "2026-12-17T16:24:32Z",
+      "side": 1,
+      "message": "waiting for Id1f7326813b6c793c9b7d033bd078a78cc4418f7 to be merged",
+      "revId": "30cc16da86c736927d9e10817373781b57b28343",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
