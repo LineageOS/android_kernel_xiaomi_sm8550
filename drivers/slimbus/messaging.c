@@ -136,7 +136,7 @@ int slim_do_transfer(struct slim_controller *ctrl, struct slim_msg_txn *txn)
 		if (ret) {
 			dev_err(ctrl->dev, "%s: slim_alloc_txn_tid ret %d\n",
 				__func__, ret);
-			return ret;
+			goto slim_xfer_err;
 		}
 
 		if (!txn->msg->comp) {
