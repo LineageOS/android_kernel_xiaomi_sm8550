@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "118e27fb_a9968522",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 12,
+      "author": {
+        "id": 19979
+      },
+      "writtenOn": "2026-12-17T15:56:48Z",
+      "side": 1,
+      "message": "```suggestion\nassigned a value and subsequently used (Therefore, it is no longer NULL.)\n```",
+      "revId": "a5e672a9ec5096c7b925e9563a3007c100b8154c",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
