@@ -257,6 +257,9 @@ struct fts_hw_platform_data {
 	u32 cornerzone_filter_ver[4 * GRIP_PARAMETER_NUM];
 	u32 cornerzone_filter_hor1[4 * GRIP_PARAMETER_NUM];
 	u32 cornerzone_filter_hor2[4 * GRIP_PARAMETER_NUM];
+	bool has_deadzone_ver;
+	bool has_edgezone_ver;
+	bool has_cornerzone_ver;
 	u32 normal_deadzone_filter_hor[4 * GRIP_PARAMETER_NUM];
 	u32 normal_edgezone_filter_hor[4 * GRIP_PARAMETER_NUM];
 	u32 normal_cornerzone_filter_hor1[4 * GRIP_PARAMETER_NUM];
