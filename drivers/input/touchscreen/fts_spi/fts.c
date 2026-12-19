@@ -3814,7 +3814,8 @@ static void fts_leave_pointer_event_handler(struct fts_ts_info *info,
 #endif
 
 		info->fod_pressed = false;
-		notify_oneshot_sensor(ONESHOT_SENSOR_FOD_PRESS, 0);
+		if (!info->resume_bit || fod_up)
+			notify_oneshot_sensor(ONESHOT_SENSOR_FOD_PRESS, 0);
 	}
 
 	info->last_x[touchId] = info->last_y[touchId] = 0;
@@ -5237,6 +5238,61 @@ static int fts_init_sensing(struct fts_ts_info *info)
  * @param force if 1, the enabling/disabling command will be send even if the feature was alredy enabled/disabled otherwise it will judge if the feature changed status or the IC had s system reset and therefore the features need to be restored
  * @return OK if success or an error code which specify the type of error encountered
  */
+#ifdef FTS_XIAOMI_TOUCHFEATURE
+static void fts_apply_grip_rect(const u32 *buf)
+{
+	u8 cmd[12] = { 0xC0, 0x0C };
+	int ret;
+
+	cmd[2] = (u8)buf[0]; /* type */
+	cmd[3] = (u8)buf[1]; /* pos */
+	cmd[4] = (u8)(buf[2] & 0xff);
+	cmd[5] = (u8)((buf[2] >> 8) & 0xff);
+	cmd[6] = (u8)(buf[3] & 0xff);
+	cmd[7] = (u8)((buf[3] >> 8) & 0xff);
+	cmd[8] = (u8)(buf[4] & 0xff);
+	cmd[9] = (u8)((buf[4] >> 8) & 0xff);
+	cmd[10] = (u8)(buf[5] & 0xff);
+	cmd[11] = (u8)((buf[5] >> 8) & 0xff);
+
+	ret = fts_write_dma_safe(cmd, ARRAY_SIZE(cmd));
+	if (ret < OK)
+		logError(1, "%s %s: set grip rect (type=%u pos=%u) failed: %08X\n",
+			 tag, __func__, cmd[2], cmd[3], ret);
+}
+
+static void fts_apply_default_grip_zones(struct fts_ts_info *info)
+{
+	const struct fts_hw_platform_data *bdata = info->board;
+	u8 enable_cmd[3] = { FTS_CMD_FEATURE, 0x04, info->grip_enabled ? 0x01 : 0x00 };
+	int i, ret;
+
+	if (!bdata || (!bdata->has_deadzone_ver && !bdata->has_edgezone_ver &&
+		       !bdata->has_cornerzone_ver))
+		return;
+
+	if (info->grip_enabled) {
+		if (bdata->has_deadzone_ver) {
+			for (i = 0; i < 4 * GRIP_PARAMETER_NUM; i += GRIP_PARAMETER_NUM)
+				fts_apply_grip_rect(&bdata->deadzone_filter_ver[i]);
+		}
+		if (bdata->has_edgezone_ver) {
+			for (i = 0; i < 4 * GRIP_PARAMETER_NUM; i += GRIP_PARAMETER_NUM)
+				fts_apply_grip_rect(&bdata->edgezone_filter_ver[i]);
+		}
+		if (bdata->has_cornerzone_ver) {
+			for (i = 0; i < 4 * GRIP_PARAMETER_NUM; i += GRIP_PARAMETER_NUM)
+				fts_apply_grip_rect(&bdata->cornerzone_filter_ver[i]);
+		}
+	}
+
+	ret = fts_write_dma_safe(enable_cmd, ARRAY_SIZE(enable_cmd));
+	if (ret < OK)
+		logError(1, "%s %s: set grip enable=%u failed: %08X\n",
+			 tag, __func__, enable_cmd[2], ret);
+}
+#endif
+
 static int fts_mode_handler(struct fts_ts_info *info, int force)
 {
 	int res = OK;
@@ -5425,6 +5481,9 @@ static int fts_mode_handler(struct fts_ts_info *info, int force)
 		MODE_ACTIVE(info->mode, settings[0]);
 #endif
 		setSystemResetedUp(0);
+#ifdef FTS_XIAOMI_TOUCHFEATURE
+		fts_apply_default_grip_zones(info);
+#endif
 		break;
 
 	default:
@@ -6430,6 +6489,40 @@ static int parse_dt(struct device *dev, struct fts_hw_platform_data *bdata)
 		logError(1, "%s support super resolution: %d\n", tag,
 			 bdata->support_super_resolution);
 
+#ifdef FTS_XIAOMI_TOUCHFEATURE
+	{
+		int byte_len = 0;
+
+		if (of_find_property(np, "fts,touch-deadzone-filter-ver",
+				     &byte_len) &&
+		    (byte_len / sizeof(u32)) == (GRIP_PARAMETER_NUM * 4)) {
+			if (of_property_read_u32_array(
+				    np, "fts,touch-deadzone-filter-ver",
+				    bdata->deadzone_filter_ver,
+				    GRIP_PARAMETER_NUM * 4) == 0)
+				bdata->has_deadzone_ver = true;
+		}
+		if (of_find_property(np, "fts,touch-edgezone-filter-ver",
+				     &byte_len) &&
+		    (byte_len / sizeof(u32)) == (GRIP_PARAMETER_NUM * 4)) {
+			if (of_property_read_u32_array(
+				    np, "fts,touch-edgezone-filter-ver",
+				    bdata->edgezone_filter_ver,
+				    GRIP_PARAMETER_NUM * 4) == 0)
+				bdata->has_edgezone_ver = true;
+		}
+		if (of_find_property(np, "fts,touch-cornerzone-filter-ver",
+				     &byte_len) &&
+		    (byte_len / sizeof(u32)) == (GRIP_PARAMETER_NUM * 4)) {
+			if (of_property_read_u32_array(
+				    np, "fts,touch-cornerzone-filter-ver",
+				    bdata->cornerzone_filter_ver,
+				    GRIP_PARAMETER_NUM * 4) == 0)
+				bdata->has_cornerzone_ver = true;
+		}
+	}
+#endif
+
 	retval = of_property_read_u32(np, "fts,config-array-size",
 				      (u32 *)&bdata->config_array_size);
 
@@ -7418,7 +7511,14 @@ static int fts_probe(struct spi_device *client)
 	info->glove_enabled = 0;
 	info->charger_enabled = 0;
 	info->cover_enabled = 0;
+#ifdef FTS_XIAOMI_TOUCHFEATURE
+	info->grip_enabled = (info->board &&
+			      (info->board->has_deadzone_ver ||
+			       info->board->has_edgezone_ver ||
+			       info->board->has_cornerzone_ver)) ? 1 : 0;
+#else
 	info->grip_enabled = 0;
+#endif
 	info->grip_pixel_def = 30;
 	info->grip_pixel = info->grip_pixel_def;
 
